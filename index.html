@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Punteggio Ramino</title>
+
+<style>
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  padding:15px;
+  background:#101c2b;
+  color:white;
+  font-family:Arial,sans-serif;
+}
+
+.container { max-width:900px; margin:auto; }
+
+h1 {
+  text-align:center;
+  color:#f5c45b;
+  margin-bottom:5px;
+  font-size:clamp(20px, 5vw, 32px);
+  white-space:nowrap;
+}
+
+.subtitle {
+  text-align:center;
+  color:#aebdce;
+}
+
+.panel {
+  background:#1d2c40;
+  border-radius:14px;
+  padding:16px;
+  margin:16px 0;
+}
+
+input {
+  width:100%;
+  padding:11px;
+  border:1px solid #53647b;
+  border-radius:8px;
+  background:#101c2b;
+  color:white;
+  font-size:17px;
+  text-align:center;
+}
+
+button {
+  padding:13px 18px;
+  border:0;
+  border-radius:9px;
+  background:#eab94e;
+  color:#172235;
+  font-weight:bold;
+  font-size:15px;
+  cursor:pointer;
+}
+
+.secondary {
+  background:#40536b;
+  color:white;
+}
+
+.actions {
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-top:15px;
+}
+
+.hidden { display:none; }
+
+.table-wrap {
+  overflow-x:auto;
+  width:100%;
+}
+
+table {
+  border-collapse:collapse;
+  width:100%;
+  min-width:420px;
+  text-align:center;
+}
+
+th,td {
+  padding:10px 6px;
+  border-bottom:1px solid #40536b;
+}
+
+th {
+  color:#f5c45b;
+  background:#293c54;
+  min-width:75px;
+}
+
+th:first-child,td:first-child {
+  min-width:45px;
+}
+
+td input {
+  width:65px;
+  padding:9px 3px;
+  font-size:16px;
+}
+
+.total-row {
+  background:#293c54;
+  font-weight:bold;
+  font-size:19px;
+  color:#f5c45b;
+}
+
+.returned {
+  outline:2px solid #49c9db;
+  outline-offset:-3px;
+  border-radius:5px;
+  color:#65d5e5;
+  background:#183c50;
+}
+
+.status {
+  padding:13px;
+  background:#344a60;
+  border-radius:10px;
+  line-height:1.5;
+  margin-top:12px;
+}
+
+.winner {
+  background:#315d46;
+  border:2px solid #68cf8e;
+}
+
+.small {
+  font-size:12px;
+  color:#aebdce;
+}
+
+.limit-info {
+  text-align:center;
+  color:#f5c45b;
+  font-weight:bold;
+  background:#293c54;
+  padding:12px;
+  border-radius:9px;
+  margin:12px 0;
+}
+
+@media(max-width:500px) {
+  body { padding:8px; }
+  .panel { padding:10px; }
+  th,td { padding:8px 3px; }
+  td input { width:55px; }
+}
+
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+  -webkit-appearance:none;
+  margin:0;
+}
+
+input[type=number] {
+  appearance:textfield;
+  -moz-appearance:textfield;
+}
+
+#keypad {
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.75);
+  z-index:1000;
+  align-items:center;
+  justify-content:center;
+  padding:15px;
+}
+
+#keypad.show {
+  display:flex;
+}
+
+.keypad-box {
+  background:#1d2c40;
+  width:100%;
+  max-width:340px;
+  padding:20px;
+  border-radius:18px;
+  box-shadow:0 10px 40px rgba(0,0,0,0.5);
+}
+
+.keypad-box h3 {
+  text-align:center;
+  color:#f5c45b;
+  margin-top:0;
+}
+
+.keypad-display {
+  background:#101c2b;
+  color:#f5c45b;
+  font-size:34px;
+  font-weight:bold;
+  text-align:right;
+  padding:15px;
+  border-radius:10px;
+  margin-bottom:15px;
+  min-height:65px;
+}
+
+.keypad-grid {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:9px;
+}
+
+.keypad-grid button {
+  font-size:25px;
+  padding:17px 5px;
+  background:#344a60;
+  color:white;
+}
+
+.keypad-grid button.ok {
+  background:#eab94e;
+  color:#172235;
+}
+
+.keypad-box .actions button.ok {
+  flex: 1;
+}
+
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>🃏 PUNTEGGIO RAMINO 🃏</h1>
+<p class="subtitle">Tabellone segnapunti</p>
+
+<!-- CONFIGURAZIONE -->
+<div class="panel" id="setup">
+
+  <h3>Nuova partita</h3>
+
+  <label>Numero giocatori</label>
+  <input type="number" id="numPlayers"
+         min="2" max="12" value="4">
+
+  <p>
+    <label>Limite punti per uscita</label>
+    <input type="number" id="scoreLimit"
+           min="1" step="1" value="120">
+    <span class="small">
+      Il giocatore esce quando supera questo punteggio.
+    </span>
+  </p>
+
+  <div class="actions">
+    <button onclick="prepareNames()">Conferma</button>
+  </div>
+
+  <div id="nameSection" class="hidden">
+    <h3>Nomi giocatori</h3>
+    <div id="nameInputs"></div>
+    <div class="actions">
+      <button onclick="startGame()">Inizia partita</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- PARTITA -->
+<div id="game" class="hidden">
+
+  <div class="limit-info" id="limitInfo"></div>
+
+  <div class="panel">
+
+    <h3>🎯 Inserisci i punti della mano</h3>
+    <div class="small" id="roundLabel"></div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr id="inputHeaders"></tr>
+        </thead>
+        <tbody>
+          <tr id="inputRow"></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="actions">
+      <button onclick="addRound()">Registra mano</button>
+      <button class="secondary" onclick="undo()">↩ Annulla</button>
+    </div>
+
+  </div>
+
+  <div id="status" class="status">
+    Partita in corso!
+  </div>
+
+  <div class="panel">
+
+    <h3>📊 Tabellone della partita</h3>
+
+    <div class="table-wrap">
+      <table id="scoreTable">
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <p class="small" id="returnedInfo">
+      Il riquadro azzurro indica un giocatore rientrato
+      dopo aver superato il limite di 120 punti.
+    </p>
+
+  </div>
+
+  <!-- NUOVO GIOCATORE -->
+  <div class="actions">
+    <button id="addPlayerButton" onclick="addPlayer()">
+      ➕ Inserisci giocatore
+    </button>
+    <button class="secondary" onclick="newGame()">
+      Nuova partita
+    </button>
+  </div>
+
+</div>
+</div>
+
+<script>
+let names = [];
+let scores = [];
+let rows = [];
+let returned = [];
+let round = 0;
+let history = [];
+let finished = false;
+let scoreLimit = 120;
+
+function prepareNames() {
+
+  let n = Number(document.getElementById('numPlayers').value);
+
+  if (!Number.isInteger(n) || n < 2 || n > 12) {
+    alert('Inserisci da 2 a 12 giocatori');
+    return;
+  }
+
+  scoreLimit = Number(document.getElementById('scoreLimit').value);
+
+  if (!Number.isInteger(scoreLimit) || scoreLimit < 1) {
+    alert('Inserisci un limite punti valido (almeno 1).');
+    return;
+  }
+
+  document.getElementById('nameInputs').innerHTML =
+    Array.from({length:n}, (_,i) => `
+      <p>
+        <input id="name${i}"
+          value="Giocatore ${i+1}"
+          maxlength="25"
+          placeholder="Nome giocatore ${i+1}"
+          onclick="this.value = ''">
+      </p>
+    `).join('');
+
+  document.getElementById('nameSection')
+    .classList.remove('hidden');
+}
+
+function startGame() {
+
+  const n = Number(document.getElementById('numPlayers').value);
+
+  names = Array.from({length:n}, (_,i) =>
+    document.getElementById('name'+i).value.trim()
+    || 'Giocatore '+(i+1)
+  );
+
+  scoreLimit = Number(document.getElementById('scoreLimit').value);
+
+  scores = Array(n).fill(0);
+  returned = Array(n).fill(false);
+  rows = [];
+  history = [];
+  round = 0;
+  finished = false;
+
+  document.getElementById('setup').classList.add('hidden');
+  document.getElementById('game').classList.remove('hidden');
+
+  document.getElementById('limitInfo').textContent =
+    '🎯 Limite di uscita: ' + scoreLimit + ' punti';
+
+  document.getElementById('returnedInfo').textContent =
+    'Il riquadro azzurro indica un giocatore rientrato ' +
+    'dopo aver superato il limite di ' + scoreLimit + ' punti.';
+
+  document.getElementById('status').innerHTML =
+    'Partita in corso!';
+
+  render();
+}
+
+function escapeHTML(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  })[c]);
+}
+
+function render() {
+
+  document.getElementById('roundLabel').textContent =
+    'Mano numero '+(round+1);
+
+  document.getElementById('inputHeaders').innerHTML =
+    '<th>Mano</th>' +
+    names.map(n => '<th>'+escapeHTML(n)+'</th>').join('');
+
+  document.getElementById('inputRow').innerHTML =
+    '<td>'+(round+1)+'</td>' +
+    names.map((n,i) => `
+      <td>
+        <input type="text"
+          id="p${i}"
+          value="0"
+          readonly
+          onclick="openKeypad(${i})">
+      </td>
+    `).join('');
+
+  let head = '<tr><th>Mano</th>' +
+    names.map(n => '<th>'+escapeHTML(n)+'</th>').join('') +
+    '</tr>';
+
+  let body = rows.map((r,index) => {
+    return '<tr><td>'+(index+1)+'</td>' +
+      r.values.map((v,i) => {
+        let value = v === null || v === undefined ? '—' : v;
+        return `<td class="${r.exits && r.exits[i] ? 'returned' : ''}">
+          ${value}
+        </td>`;
+      }).join('') +
+      '</tr>';
+  }).join('');
+
+  body += '<tr class="total-row"><td>TOTALE</td>' +
+    scores.map(s => `<td>${s}</td>`).join('') +
+    '</tr>';
+
+  document.querySelector('#scoreTable thead').innerHTML = head;
+  document.querySelector('#scoreTable tbody').innerHTML = body;
+
+  document.getElementById('status')
+    .classList.toggle('winner',finished);
+
+  document.getElementById('game').querySelector(
+    '.panel:first-child'
+  ).classList.toggle('hidden',finished);
+
+  // Nasconde l'inserimento quando la partita è terminata
+  // oppure quando sono già presenti 12 giocatori.
+  document.getElementById('addPlayerButton').classList.toggle(
+    'hidden',
+    finished || names.length >= 12
+  );
+}
+
+// AGGIUNTA DI UN GIOCATORE DURANTE LA PARTITA
+
+function addPlayer() {
+
+  if (finished) {
+    alert('La partita è terminata. Non puoi aggiungere altri giocatori.');
+    return;
+  }
+
+  if (names.length >= 12) {
+    alert('Hai già raggiunto il limite massimo di 12 giocatori.');
+    return;
+  }
+
+  // Consideriamo soltanto i giocatori ancora in gara.
+  const activeScores = scores.filter(s => s <= scoreLimit);
+
+  // Se rimane un solo giocatore, la partita è conclusa.
+  if (activeScores.length < 2) {
+    alert('Non è possibile aggiungere giocatori: la partita è terminata.');
+    return;
+  }
+
+  // Il nuovo giocatore entra con il punteggio più alto
+  // tra quelli che non hanno superato il limite.
+  const entryScore = Math.max(...activeScores);
+
+  let playerName = prompt('Inserisci il nome del nuovo giocatore:');
+
+  if (playerName === null) return;
+
+  playerName = playerName.trim();
+
+  if (!playerName) {
+    alert('Inserisci un nome valido.');
+    return;
+  }
+
+  playerName = playerName.slice(0,25);
+
+  // Aggiungiamo il nuovo giocatore.
+  names.push(playerName);
+  scores.push(entryScore);
+  returned.push(false);
+
+  // Nelle mani già giocate inseriamo un trattino.
+  rows.forEach(r => {
+    r.values.push(null);
+    r.exits.push(false);
+  });
+
+  render();
+
+  alert(
+    playerName + ' è entrato in partita con ' +
+    entryScore + ' punti!'
+  );
+}
+
+function addRound() {
+
+  if (finished) return;
+
+  let values = scores.map((s,i) =>
+    Number(document.getElementById('p'+i).value)
+  );
+
+  if (values.some(v =>
+    !Number.isInteger(v) || v < 0
+  )) {
+    alert('Inserisci solo numeri interi positivi o zero.');
+    return;
+  }
+
+  // Esattamente un giocatore deve fare zero punti
+  if (values.filter(v => v === 0).length !== 1) {
+    alert('Attenzione! Deve esserci esattamente un solo giocatore con zero punti per chiudere la mano.');
+    return;
+  }
+
+  history.push({
+    scores:[...scores],
+    rows:JSON.parse(JSON.stringify(rows)),
+    returned:[...returned],
+    round,
+    finished,
+    status:document.getElementById('status').innerHTML
+  });
+
+  // Conserviamo i punteggi originali della mano
+  let originalScores = scores.map((s,i) => s + values[i]);
+
+  scores = [...originalScores];
+  round++;
+
+  // Individuiamo chi ha superato il limite impostato
+  let exits = scores.map(s => s > scoreLimit);
+
+  // Individuiamo chi è ancora entro il limite
+  const active = scores
+    .map((s,i) => ({score:s,index:i}))
+    .filter(p => p.score <= scoreLimit);
+
+  if (active.length >= 2) {
+
+    // Punteggio di riferimento per il rientro
+    const reference = Math.max(
+      ...active.map(p => p.score)
+    );
+
+    // Aggiorniamo i totali con il rientro
+    scores = scores.map((s,i) => {
+      if (s > scoreLimit) {
+        returned[i] = true;
+        return reference;
+      }
+      return s;
+    });
+
+    document.getElementById('status').innerHTML =
+      '🔄 <b>Rientro in gioco!</b><br>' +
+      'I giocatori usciti rientrano a ' +
+      '<b>'+reference+' punti</b>.';
+
+  } else {
+
+    let min = Math.min(...scores);
+
+    let winners = scores
+      .map((s,i) => s === min ? i : -1)
+      .filter(i => i !== -1);
+
+    finished = true;
+
+    document.getElementById('status').innerHTML =
+      '🏆 <b>PARTITA TERMINATA!</b><br>' +
+      'Vincitore: ' +
+      winners.map(i=>escapeHTML(names[i])).join(', ') +
+      '<br>Con '+min+' punti!';
+  }
+
+  // Registriamo i punteggi originali della mano
+  rows.push({
+    values:originalScores,
+    exits:exits
+  });
+
+  render();
+}
+
+function undo() {
+
+  if (!history.length) {
+    alert('Nessuna mano da annullare.');
+    return;
+  }
+
+  let old = history.pop();
+
+  // Conserviamo i giocatori aggiunti dopo
+  // il salvataggio dello storico.
+  const extraScores = scores.slice(old.scores.length);
+  const extraReturned = returned.slice(old.returned.length);
+
+  scores = [...old.scores, ...extraScores];
+  returned = [...old.returned, ...extraReturned];
+
+  // Ripristiniamo le mani precedenti senza eliminare
+  // i nuovi giocatori: per loro rimane il trattino.
+  rows = old.rows.map(r => {
+    const missing = names.length - r.values.length;
+
+    return {
+      values: [
+        ...r.values,
+        ...Array(Math.max(0,missing)).fill(null)
+      ],
+      exits: [
+        ...(r.exits || []),
+        ...Array(Math.max(0,missing)).fill(false)
+      ]
+    };
+  });
+
+  round = old.round;
+  finished = old.finished;
+
+  document.getElementById('status').innerHTML = old.status;
+
+  render();
+}
+
+// GESTIONE TASTIERINO PERSONALIZZATO
+
+let activePlayer = -1;
+let keypadValue = '';
+
+function openKeypad(i) {
+
+  activePlayer = i;
+
+  const field = document.getElementById('p'+i);
+  keypadValue = field.value === '0' ? '' : field.value;
+
+  document.getElementById('keypadTitle').textContent =
+    'Punti - '+names[i];
+
+  updateKeypad();
+
+  document.getElementById('keypad').classList.add('show');
+}
+
+function updateKeypad() {
+  document.getElementById('keypadDisplay').textContent =
+    keypadValue || '0';
+}
+
+function keyDigit(n) {
+  if (keypadValue.length >= 6) return;
+
+  keypadValue += n;
+  updateKeypad();
+}
+
+function keyBack() {
+  keypadValue = keypadValue.slice(0,-1);
+  updateKeypad();
+}
+
+function keyClear() {
+  keypadValue = '';
+  updateKeypad();
+}
+
+function closeKeypad() {
+  document.getElementById('keypad').classList.remove('show');
+  activePlayer = -1;
+}
+
+function confirmKeypad() {
+
+  if (activePlayer < 0) return;
+
+  document.getElementById('p'+activePlayer).value =
+    keypadValue || '0';
+
+  closeKeypad();
+}
+
+function newGame() {
+
+  if (confirm('Vuoi iniziare una nuova partita?')) {
+
+    document.getElementById('game').classList.add('hidden');
+    document.getElementById('setup').classList.remove('hidden');
+    document.getElementById('nameSection').classList.add('hidden');
+
+    // Ripristina il messaggio iniziale
+    document.getElementById('status').innerHTML =
+      'Partita in corso!';
+
+    document.getElementById('scoreLimit').value = scoreLimit;
+  }
+}
+</script>
+
+<script>
+let touchStartY = 0;
+
+document.addEventListener('touchstart', function(e) {
+  touchStartY = e.touches[0].clientY;
+}, {passive:true});
+
+document.addEventListener('touchmove', function(e) {
+  let touchY = e.touches[0].clientY;
+
+  if (window.scrollY === 0 && touchY > touchStartY) {
+    e.preventDefault();
+  }
+}, {passive:false});
+</script>
+
+<!-- TASTIERINO NUMERICO -->
+<div id="keypad">
+  <div class="keypad-box">
+
+    <h3 id="keypadTitle">Inserisci punti</h3>
+
+    <div id="keypadDisplay" class="keypad-display">0</div>
+
+    <div class="keypad-grid">
+      <button onclick="keyDigit('1')">1</button>
+      <button onclick="keyDigit('2')">2</button>
+      <button onclick="keyDigit('3')">3</button>
+
+      <button onclick="keyDigit('4')">4</button>
+      <button onclick="keyDigit('5')">5</button>
+      <button onclick="keyDigit('6')">6</button>
+
+      <button onclick="keyDigit('7')">7</button>
+      <button onclick="keyDigit('8')">8</button>
+      <button onclick="keyDigit('9')">9</button>
+
+      <button onclick="keyClear()">C</button>
+      <button onclick="keyDigit('0')">0</button>
+      <button onclick="keyBack()">⌫</button>
+    </div>
+
+    <div class="actions">
+      <button class="secondary" onclick="closeKeypad()">Annulla</button>
+      <button class="ok" onclick="confirmKeypad()">OK</button>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>
