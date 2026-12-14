@@ -91,6 +91,7 @@ table {
 th,td {
   padding:10px 6px;
   border-bottom:1px solid #40536b;
+  white-space:nowrap;
 }
 
 th {
@@ -124,6 +125,11 @@ td input {
   background:#183c50;
 }
 
+.highest-active {
+  color:#68cf8e;
+  font-weight:bold;
+}
+
 .status {
   padding:13px;
   background:#344a60;
@@ -150,6 +156,13 @@ td input {
   padding:12px;
   border-radius:9px;
   margin:12px 0;
+}
+
+.round-points {
+  color:#aebdce;
+  font-weight:normal;
+  font-size:0.85em;
+  margin-right:4px;
 }
 
 @media(max-width:500px) {
@@ -231,7 +244,7 @@ input[type=number] {
 }
 
 .keypad-box .actions button.ok {
-  flex: 1;
+  flex:1;
 }
 
 </style>
@@ -444,17 +457,50 @@ function render() {
       </td>
     `).join('');
 
+															  
+														   
+										   
+							   
+		   
+
   let head = '<tr><th>Mano</th>' +
     names.map(n => '<th>'+escapeHTML(n)+'</th>').join('') +
     '</tr>';
+	
 
   let body = rows.map((r,index) => {
     return '<tr><td>'+(index+1)+'</td>' +
       r.values.map((v,i) => {
-        let value = v === null || v === undefined ? '—' : v;
-        return `<td class="${r.exits && r.exits[i] ? 'returned' : ''}">
-          ${value}
-        </td>`;
+																 
+
+        if (v === null || v === undefined) {
+          return '<td>—</td>';
+        }
+
+        let total = r.totals ? r.totals[i] : v;
+
+        let isReturned = r.exits && r.exits[i];
+
+													  
+												  
+									  
+        const isHighest =
+			!isReturned &&
+			r.highest !== null &&
+			r.highest !== undefined &&
+			total === r.highest;
+
+								   
+					  
+												
+
+		return `<td>
+			<span class="round-points">(${v})</span>
+			<span class="${isReturned ? 'returned' : (isHighest ? 'highest-active' : '')}"
+				style="${isReturned ? 'display:inline-block;padding:3px 6px;' : ''}">
+			${total}
+			</span>
+		</td>`;
       }).join('') +
       '</tr>';
   }).join('');
@@ -473,8 +519,6 @@ function render() {
     '.panel:first-child'
   ).classList.toggle('hidden',finished);
 
-  // Nasconde l'inserimento quando la partita è terminata
-  // oppure quando sono già presenti 12 giocatori.
   document.getElementById('addPlayerButton').classList.toggle(
     'hidden',
     finished || names.length >= 12
@@ -495,17 +539,13 @@ function addPlayer() {
     return;
   }
 
-  // Consideriamo soltanto i giocatori ancora in gara.
   const activeScores = scores.filter(s => s <= scoreLimit);
 
-  // Se rimane un solo giocatore, la partita è conclusa.
   if (activeScores.length < 2) {
     alert('Non è possibile aggiungere giocatori: la partita è terminata.');
     return;
   }
 
-  // Il nuovo giocatore entra con il punteggio più alto
-  // tra quelli che non hanno superato il limite.
   const entryScore = Math.max(...activeScores);
 
   let playerName = prompt('Inserisci il nome del nuovo giocatore:');
@@ -521,14 +561,13 @@ function addPlayer() {
 
   playerName = playerName.slice(0,25);
 
-  // Aggiungiamo il nuovo giocatore.
   names.push(playerName);
   scores.push(entryScore);
   returned.push(false);
 
-  // Nelle mani già giocate inseriamo un trattino.
   rows.forEach(r => {
     r.values.push(null);
+    r.totals.push(null);
     r.exits.push(false);
   });
 
@@ -555,7 +594,6 @@ function addRound() {
     return;
   }
 
-  // Esattamente un giocatore deve fare zero punti
   if (values.filter(v => v === 0).length !== 1) {
     alert('Attenzione! Deve esserci esattamente un solo giocatore con zero punti per chiudere la mano.');
     return;
@@ -570,28 +608,33 @@ function addRound() {
     status:document.getElementById('status').innerHTML
   });
 
-  // Conserviamo i punteggi originali della mano
+													 
   let originalScores = scores.map((s,i) => s + values[i]);
 
   scores = [...originalScores];
   round++;
+  
+  const activeScoresForRound = originalScores.filter(
+  s => s <= scoreLimit
+);
 
-  // Individuiamo chi ha superato il limite impostato
+const highestActiveForRound = activeScoresForRound.length
+  ? Math.max(...activeScoresForRound)
+  : null;
+
   let exits = scores.map(s => s > scoreLimit);
 
-  // Individuiamo chi è ancora entro il limite
   const active = scores
     .map((s,i) => ({score:s,index:i}))
     .filter(p => p.score <= scoreLimit);
 
   if (active.length >= 2) {
+															
 
-    // Punteggio di riferimento per il rientro
     const reference = Math.max(
       ...active.map(p => p.score)
     );
 
-    // Aggiorniamo i totali con il rientro
     scores = scores.map((s,i) => {
       if (s > scoreLimit) {
         returned[i] = true;
@@ -622,10 +665,13 @@ function addRound() {
       '<br>Con '+min+' punti!';
   }
 
-  // Registriamo i punteggi originali della mano
+  // Salviamo sia i punti della presa sia
+  // il totale progressivo dopo ogni mano.
   rows.push({
-    values:originalScores,
-    exits:exits
+	values:values,
+	totals:originalScores,
+	exits:exits,
+	highest:highestActiveForRound
   });
 
   render();
@@ -640,16 +686,13 @@ function undo() {
 
   let old = history.pop();
 
-  // Conserviamo i giocatori aggiunti dopo
-  // il salvataggio dello storico.
+														   
   const extraScores = scores.slice(old.scores.length);
   const extraReturned = returned.slice(old.returned.length);
 
   scores = [...old.scores, ...extraScores];
   returned = [...old.returned, ...extraReturned];
 
-  // Ripristiniamo le mani precedenti senza eliminare
-  // i nuovi giocatori: per loro rimane il trattino.
   rows = old.rows.map(r => {
     const missing = names.length - r.values.length;
 
@@ -658,11 +701,16 @@ function undo() {
         ...r.values,
         ...Array(Math.max(0,missing)).fill(null)
       ],
+      totals: [
+        ...(r.totals || r.values),
+        ...Array(Math.max(0,missing)).fill(null)
+      ],
       exits: [
         ...(r.exits || []),
         ...Array(Math.max(0,missing)).fill(false)
-      ]
-    };
+      ],
+    highest: r.highest
+	};
   });
 
   round = old.round;
@@ -738,7 +786,6 @@ function newGame() {
     document.getElementById('setup').classList.remove('hidden');
     document.getElementById('nameSection').classList.add('hidden');
 
-    // Ripristina il messaggio iniziale
     document.getElementById('status').innerHTML =
       'Partita in corso!';
 
@@ -799,3 +846,4 @@ document.addEventListener('touchmove', function(e) {
 
 </body>
 </html>
+
